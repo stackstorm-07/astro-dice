@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Astro Dice diagrams</title>
+<style>
+  @font-face { font-family: "Uncial Antiqua"; src: url(../assets/fonts/uncial-antiqua.woff2); }
+  @font-face { font-family: "EB Garamond"; src: url(../assets/fonts/eb-garamond.woff2); font-weight: 400 800; }
+  body { margin: 0; background: #efe8dd; font-family: "EB Garamond", Georgia, serif; }
+  svg { display: block; }
+  .title { font: 34px "Uncial Antiqua"; fill: #3b3531; }
+  .sub { font-size: 17px; fill: #6e655d; }
+  .h { font: 15px "Uncial Antiqua"; fill: #7b1d1d; }
+  .t { font-size: 17px; fill: #3b3531; font-weight: 600; }
+  .s { font-size: 14.5px; fill: #5a524b; }
+  .lbl { font-size: 13.5px; fill: #7b1d1d; font-style: italic; }
+  .k { font-size: 15px; fill: #7b1d1d; font-style: italic; }
+</style></head>
+<body>
+<svg id="architecture" width="1200" height="800"></svg>
+<svg id="workflow" width="1200" height="1040"></svg>
+<svg id="engine" width="1200" height="1120"></svg>
+
+<script type="module">
+import { ALL_DOMAINS } from "../js/domains.js";
+const NS = "http://www.w3.org/2000/svg";
+const C = { paper: "#f7f3ec", ivory: "#fbfaf7", red: "#7b1d1d", blue: "#5b6fae", ink: "#3b3531", line: "#cdbfae", sand: "#e7dccb", blueBg: "#e4e8f4", redBg: "#f3e3df" };
+
+function svg(id) {
+  const s = document.getElementById(id);
+  s.innerHTML = `<defs>
+    <marker id="ah-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${C.ink}"/></marker>
+    <pattern id="tuft-${id}" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#efe8dd"/>
+      <circle cx="0" cy="0" r="2.4" fill="#9c8f80"/><circle cx="60" cy="0" r="2.4" fill="#9c8f80"/><circle cx="0" cy="60" r="2.4" fill="#9c8f80"/><circle cx="60" cy="60" r="2.4" fill="#9c8f80"/><circle cx="30" cy="30" r="2.4" fill="#9c8f80"/></pattern>
+    <filter id="sh-${id}" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#5b4a3a" flood-opacity=".18"/></filter></defs>
+    <rect width="100%" height="100%" fill="url(#tuft-${id})"/>`;
+  const add = (html) => s.insertAdjacentHTML("beforeend", html);
+  return {
+    add,
+    title: (t, sub) => add(`<text x="40" y="56" class="title">${t}</text><text x="40" y="84" class="sub">${sub}</text>`),
+    box: (x, y, w, h, head, lines = [], o = {}) => add(`<g filter="url(#sh-${id})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${o.fill || C.ivory}" stroke="${o.stroke || C.line}" stroke-width="${o.sw || 1.2}"/></g>
+      ${o.kicker ? `<text x="${x + 18}" y="${y + 24}" class="${o.kc || "h"}">${o.kicker}</text>` : ""}
+      <text x="${x + 18}" y="${y + (o.kicker ? 48 : 28)}" class="t">${head}</text>
+      ${lines.map((l, i) => `<text x="${x + 18}" y="${y + (o.kicker ? 70 : 50) + i * 20}" class="s">${l}</text>`).join("")}`),
+    arrow: (d, o = {}) => add(`<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="1.8" ${o.dash ? 'stroke-dasharray="6 5"' : ""} marker-end="url(#ah-${id})" ${o.both ? `marker-start="url(#ah-${id})"` : ""}/>`),
+    text: (x, y, t, cls = "lbl", anchor = "start") => add(`<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${t}</text>`),
+    region: (x, y, w, h, label) => add(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="rgba(247,243,236,.75)" stroke="${C.red}" stroke-dasharray="7 6"/><text x="${x + 20}" y="${y + 28}" class="h">${label}</text>`),
+  };
+}
+
+// ============ 1. ARCHITECTURE ============
+{
+  const a = svg("architecture");
+  a.title("Astro Dice · System Architecture", "Static single-page game · HTML5 + CSS3 + JavaScript ES modules + Three.js (WebGL) · hosted on GitHub Pages");
+  a.text(40, 124, "BUILD & DEPLOY", "h");
+  const top = [["Developer", "VS Code · git push main"], ["GitHub repository", "code + fonts + sounds"], ["GitHub Actions", "npm test → upload → deploy"], ["GitHub Pages (CDN)", "username.github.io/astro-dice"]];
+  top.forEach(([h, l], i) => { a.box(40 + i * 290, 136, 250, 70, h, [l]); if (i < 3) a.arrow(`M${290 + i * 290} 171 H${326 + i * 290}`); });
+  a.arrow("M1035 206 V252"); a.text(1025, 236, "HTTPS: html · css · js · woff2 · mp3", "lbl", "end");
+  a.region(40, 258, 1120, 510, "PLAYER'S BROWSER · all logic runs client-side, no server");
+  a.text(62, 312, "PRESENTATION", "lbl");
+  a.box(62, 322, 340, 128, "index.html + css/style.css", ["Start · Ask · Table · Result panel", "History drawer · confirm dialog · toasts", "Cream tufted theme, Uncial Antiqua + EB Garamond", "Responsive: phone portrait → desktop"]);
+  a.box(430, 322, 340, 128, "js/dice3d.js · Three.js / WebGL", ["Procedural tufted table, ivory d12 dice", "Physics pre-simulation: hops, friction,", "bounces off edges and other dice", "Rotation solved backwards → exact face"]);
+  a.box(798, 322, 340, 128, "js/audio.js · HTML5 Audio", ["14 named sound slots in assets/sounds/", "Missing file → silent, never crashes", "Ambient loop · mute saved in prefs", "Overlapping plays via cloned nodes"]);
+  a.text(62, 484, "CONTROLLER", "lbl");
+  a.box(62, 494, 1076, 70, "js/main.js · game state machine", ["START → ASK (live context) → TABLE → ROLLING → RESULT ⇄ TABLE-AFTER · restart() clears all · rollToken cancels a running roll"], { fill: C.blueBg, stroke: C.blue });
+  [232, 600, 968].forEach((x) => a.arrow(`M${x} 450 V490`, { both: true }));
+  a.text(62, 598, "LOGIC & DATA", "lbl");
+  a.box(62, 608, 260, 140, "js/reading.js", ["detectContext(question)", "rollDice() · crypto RNG", "dignity() · tone() · joy", "interpret() → full reading"], { fill: C.redBg, stroke: C.red });
+  a.box(340, 608, 260, 140, "js/domains.js", ["11 domains + General", "37 sub-domains", "psychology concept + source", "houses + significators"], { fill: C.redBg, stroke: C.red });
+  a.box(618, 608, 260, 140, "js/data.js", ["12 planets · 12 signs · 12 houses", "dignities · joys · natures", "elements · modalities", "Latin + Hellenistic names"], { fill: C.redBg, stroke: C.red });
+  a.box(896, 608, 242, 140, "js/storage.js · database", ["localStorage", "astrodice.history.v2", "add · all · remove · clear", "→ Supabase / Firebase later"], { fill: C.redBg, stroke: C.red });
+  a.arrow("M232 564 V604"); a.arrow("M322 678 H336"); a.arrow("M600 678 H614"); a.arrow("M1017 564 V604", { both: true });
+}
+
+// ============ 2. WORKFLOW ============
+{
+  const w = svg("workflow");
+  w.title("Astro Dice · Game Workflow (Phase 1 → Deployment)", "Each step shows the sound it plays from assets/sounds/");
+  const L = 60, W = 470;
+  const steps = [
+    ["PHASE 1 · START", "Title, Play button, dice resting on the table", ["start.mp3 + ambient-loop.mp3"], C.ivory],
+    ["PHASE 2 · ASK", "Type a question or tap an inspiration chip", ["Live context: Domain › Sub-domain + psychological lens", "Change → pick domain / sub-domain manually · detect.mp3"], C.ivory],
+    ["PHASE 3 · TABLE", "Question pinned on top, three dice and Roll", ["Roll button · tap the table · Space key · click.mp3"], C.blueBg],
+    ["PHASE 4 · ROLLING", "① result chosen (crypto RNG) ② shake ③ throw", ["Dice fly over the whole screen, bounce, settle", "dice-shake → dice-roll → dice-hit → dice-land ×3"], C.blueBg],
+    ["PHASE 5 · RESULT PANEL", "House title, planet + glyph, sign + glyph", ["Theme · cosmic tone meter · yes/no lean · reading", "Psychology lens · life ripple · rules · message · reveal.mp3"], C.redBg],
+    ["PHASE 6 · CLOSE", "Dice stay where they landed", ["View reading · Roll again · New question · close.mp3"], C.redBg],
+  ];
+  let y = 112;
+  steps.forEach(([k, h, l, f], i) => {
+    const hh = 64 + l.length * 20;
+    w.box(L, y, W, hh, h, l, { kicker: k, fill: f });
+    if (i < steps.length - 1) w.arrow(`M${L + W / 2} ${y + hh} V${y + hh + 26}`);
+    if (i === 1) { w.add(`<polygon points="${L + W + 44},${y + 34} ${L + W + 88},${y + 70} ${L + W + 44},${y + 106} ${L + W},${y + 70}" fill="${C.redBg}" stroke="${C.red}"/>`); w.text(L + W + 44, y + 74, "≥ 5 chars?", "lbl", "middle"); w.text(L + W + 44, y + 126, "no → error.mp3", "lbl", "middle"); w.text(L + W + 44, y + 144, "+ shake", "lbl", "middle"); }
+    y += hh + 30;
+  });
+  w.text(660, 140, "AFTER THE READING", "h");
+  w.box(660, 152, 240, 64, "Roll again", ["same question → Phase 3"]);
+  w.box(920, 152, 240, 64, "New question", ["→ Phase 2"]);
+  w.box(660, 230, 500, 74, "Restart game · ↺ · logo   (reset.mp3)", ["clears question, context, result, panel, running roll;", "dice gather back to the centre → Phase 1"], { fill: C.redBg, stroke: C.red });
+  w.box(660, 318, 500, 74, "History drawer (database)", ["every reading saved automatically · reopen · delete one", "Copy as JSON · Clear all (in-page confirm)"]);
+  w.arrow(`M${L + W} ${y - 70} H632 V184 H656`, { dash: true });
+  w.text(660, 452, "DEVELOPMENT → DEPLOYMENT", "h");
+  ["D1 · Design: architecture, domains, rules, sound list", "D2 · Build: data → domains → reading → dice3d → UI", "D3 · Test: npm test (11 unit tests) + npm start", "D4 · Add your MP3s to assets/sounds/ (exact names)", "D5 · git push main → GitHub Actions runs the tests", "D6 · Tests pass → deploy to GitHub Pages → live URL"]
+    .forEach((t, i) => { w.box(660, 466 + i * 78, 500, 54, t, [], { fill: i === 5 ? C.blueBg : C.ivory, stroke: i === 5 ? C.blue : C.line }); if (i < 5) w.arrow(`M910 ${520 + i * 78} V${540 + i * 78}`); });
+  w.text(660, 960, "A failing test stops the deploy; the live site stays on the last good version.", "s");
+}
+
+// ============ 3. ENGINE: domains and rules ============
+{
+  const e = svg("engine");
+  e.title("Astro Dice · Prediction Engine", "Question → domain › sub-domain (psychology) + planet × sign × house (traditional rules) → reading");
+  const cols = 2, cw = 551, x0 = 40, y0 = 110;
+  const heights = ALL_DOMAINS.map((d) => 70 + d.subs.length * 20);
+  const colY = [y0, y0];
+  ALL_DOMAINS.forEach((d, i) => {
+    const c = colY.indexOf(Math.min(...colY));
+    const x = x0 + c * (cw + 17), y = colY[c];
+    e.box(x, y, cw, heights[i], d.label, d.subs.map((s) => `• ${s.label}: ${s.concept}`),
+      { kicker: `Houses ${d.id === "general" ? "all" : d.houses.join(", ")} · significators: ${d.significators.join(", ")}`, kc: "k", fill: d.id === "general" ? C.sand : C.ivory });
+    colY[c] += heights[i] + 14;
+  });
+  let y = Math.max(...colY) + 20;
+  e.text(40, y, "TONE SCORE = planet nature + essential dignity + house strength + joy + relevance", "h");
+  const rules = [
+    ["Planet nature", ["Jupiter +2 (greater benefic)", "Venus +1.5 (lesser benefic)", "North Node +1 · Sun, Moon +0.5", "Mars −1 · South Node −1", "Saturn −1.5 (greater malefic)"]],
+    ["Essential dignity", ["Domicile +2 (Mercury in Virgo +2.5)", "Exaltation +1.5", "Peregrine 0", "Detriment −1.5", "Fall −2"]],
+    ["House strength", ["Good places 1, 4, 5, 7, 9, 10, 11: +0.5", "2nd and 3rd: 0", "Difficult places 6, 8, 12: −1", "Planet in its joy: +1", "Domain house +0.5 · significator +0.5"]],
+    ["Verdict", ["≥ 3 Strongly favourable", "≥ 1 Favourable (leaning yes)", "> −1 Mixed (depends on you)", "> −3 Challenging (leaning no)", "else Testing"]],
+  ];
+  rules.forEach(([h, l], i) => e.box(40 + i * 284, y + 16, 268, 160, h, l, { fill: i === 3 ? C.blueBg : C.redBg, stroke: i === 3 ? C.blue : C.red }));
+  e.add(`<text x="40" y="${y + 210}" class="s">Theme = planet gift + house "through" + sign "through"  ·  e.g. Jupiter + 12th + Aquarius → "Wisdom through solitude and unconventional thinking"</text>`);
+  document.getElementById("engine").setAttribute("height", y + 240);
+}
+document.body.dataset.ready = "1";
+</script>
+</body></html>

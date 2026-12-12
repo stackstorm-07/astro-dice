@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro Dice project report</title>
+<meta name="claude:search" content="Project report for Astro Dice, a browser astrology dice game. It explains how the game was designed and built, phase by phase, with screenshots of every screen, diagrams of the architecture and workflow, the prediction rules, the domain map, testing and deployment to GitHub Pages. Similar to a software project report or technical case study.">
+<style>
+  @font-face { font-family: "Uncial Antiqua"; src: url(fonts/uncial-antiqua.woff2) format("woff2"); }
+  @font-face { font-family: "EB Garamond"; src: url(fonts/eb-garamond.woff2) format("woff2"); font-weight: 400 800; }
+  @font-face { font-family: "EB Garamond"; src: url(fonts/eb-garamond-italic.woff2) format("woff2"); font-style: italic; }
+  @font-face { font-family: "Astro Symbols"; src: url(fonts/noto-symbols-astro.woff2) format("woff2"); unicode-range: U+2609-260B, U+263D, U+263F-2640, U+2642-2653; }
+  :root { color-scheme: light; --cream: #efe8dd; --paper: #f8f4ee; --ink: #3b3531; --muted: #6e655d; --red: #7b1d1d; --blue: #5b6fae; --line: #d9cdbd; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.6 "EB Garamond", Georgia, serif; overflow-x: clip; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 24px 60px; }
+  h1, h2, h3 { font-family: "Uncial Antiqua", Georgia, serif; font-weight: 400; line-height: 1.1; }
+  h1 { font-size: clamp(40px, 7vw, 64px); margin: 0 0 8px; }
+  h2 { font-size: 32px; margin: 56px 0 12px; padding-top: 12px; border-top: 2px solid var(--red); }
+  h3 { font-size: 22px; margin: 30px 0 8px; color: var(--red); }
+  p, li { max-width: 72ch; }
+  .sym { font-family: "Astro Symbols", serif; }
+  a { color: var(--red); }
+  .cover { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; align-items: center; padding: 48px 0 24px; }
+  .cover img { width: 100%; border-radius: 14px; box-shadow: 0 10px 30px rgba(60, 50, 40, .25); }
+  .lead { font-size: 20px; }
+  .kicker { color: var(--red); margin: 0; }
+  .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+  .figs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .figs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figs.one { grid-template-columns: 1fr; }
+  figure { margin: 0; break-inside: avoid; }
+  figure img { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 14.5px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+  figcaption b { color: var(--ink); }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
+  .stats div { background: var(--paper); border-radius: 12px; padding: 8px 14px; }
+  .stats b { display: block; font: 28px "Uncial Antiqua", serif; color: var(--red); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15.5px; background: var(--paper); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  th { background: #e9dfd0; font-weight: 600; }
+  .note { background: var(--paper); border-left: 4px solid var(--red); padding: 12px 16px; border-radius: 8px; margin: 14px 0; }
+  .note.blue { border-color: var(--blue); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 44px; margin: 10px 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font: 15px "Uncial Antiqua", serif; }
+  .phase { display: grid; grid-template-columns: 1fr 2fr; gap: 24px; align-items: start; margin: 20px 0 30px; break-inside: avoid; }
+  .phase .txt h3 { margin-top: 0; }
+  .score { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  .score div { background: var(--paper); border-radius: 10px; padding: 10px; text-align: center; }
+  .score b { display: block; font-size: 24px; color: var(--red); }
+  .score small { color: var(--muted); }
+  blockquote { margin: 14px 0; font: italic 22px/1.4 "EB Garamond", serif; color: var(--red); }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; }
+  pre { background: var(--paper); padding: 12px 14px; border-radius: 10px; overflow-x: auto; line-height: 1.45; }
+  .toc { columns: 2; padding-left: 20px; }
+  .toc li { break-inside: avoid; }
+  @media screen and (max-width: 760px) { .cover, .phase { grid-template-columns: 1fr; } .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .score { grid-template-columns: repeat(2, minmax(0, 1fr)); } .toc { columns: 1; } }
+  @media print {
+    @page { size: A4; margin: 14mm 12mm; }
+    body { font-size: 12pt; background: #fff; }
+    main { padding: 0; max-width: none; }
+    h2 { break-before: auto; break-after: avoid; margin-top: 28px; }
+    h2.pb { break-before: page; margin-top: 0; }
+    h3 { break-after: avoid; }
+    .phase { grid-template-columns: 1fr 1.6fr; }
+    .cover { padding-top: 10mm; }
+    pre, .note, tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<section class="cover">
+  <div>
+    <p class="kicker">Project report · December 2026</p>
+    <h1>Astro Dice</h1>
+    <p class="lead">An interactive astrology dice game for the browser. Ask a question, throw three 3D dice
+      (planet, zodiac sign, house) and get a reading that combines traditional astrology rules with a psychological lens.</p>
+    <div class="stats">
+      <div><b>3</b>12-sided dice</div><div><b>1,728</b>combinations</div><div><b>11</b>life domains</div>
+      <div><b>37</b>sub-domains</div><div><b>11</b>unit tests</div>
+    </div>
+  </div>
+  <img src="img/d04-panel.jpg" alt="Desktop view: results panel over the tufted table with three dice">
+</section>
+
+<h2 class="keep">Contents</h2>
+<ol class="toc">
+  <li>Summary</li><li>Requirements and how they were met</li><li>Technology choices</li><li>System architecture</li>
+  <li>How it was built: development process</li><li>How it works: the game phase by phase</li>
+  <li>The prediction engine</li><li>How the dice land on the result</li><li>Database</li>
+  <li>Sound design</li><li>Testing</li><li>Deployment</li><li>Limitations and next steps</li><li>Appendix: files</li>
+</ol>
+
+<h2 class="pb">1 · Summary</h2>
+<p>Astro Dice turns a physical set of astrology dice into a web game. A player types a question in their own words.
+The game works out what the question is about (for example <em>Career › Job search &amp; interviews</em>) and links it to a
+psychology concept such as <em>self-efficacy</em>. The player then throws three dice: a <b>planet die</b>, a
+<b>zodiac sign die</b> and a <b>house die</b>. They tumble across a cream tufted table, and a results panel explains the
+combination.</p>
+<p>The reading follows real rules of traditional Western astrology rather than random text:
+whether the planet is strong or weak in that sign (<em>essential dignity</em>), whether it is a benefic or malefic planet,
+the house's strength, and the planet's <em>joy</em>. These rules produce a <b>cosmic tone</b>. The text is then shaped by the question's
+domain and ends with a central message.</p>
+<p>The game is a static website: HTML, CSS and JavaScript with Three.js for 3D. It needs no server, so it can be hosted
+for free on GitHub Pages. Readings are stored in the player's own browser.</p>
+<div class="note">Astrology dice give a symbolic reading for reflection and entertainment. The game says this on every reading
+and points people to qualified professionals for health, money and legal matters.</div>
+
+<h2>2 · Requirements and how they were met</h2>
+<p>The requirements came from the project brief and two rounds of feedback with reference images.</p>
+<table>
+  <tr><th>Requirement</th><th>How the game meets it</th></tr>
+  <tr><td>Interactive astrology dice: planet, sign and house</td><td>Three 3D twelve-sided dice with the real glyphs (☉ ☽ ☿ ♀ ♂ ♃ ♄ ♅ ♆ ♇ ☊ ☋, ♈–♓, 1–12)</td></tr>
+  <tr><td>Click to roll, like online Ludo</td><td>Roll button, tap on the table or the Space key; the dice shake, are thrown and land</td></tr>
+  <tr><td>Ask a question before rolling</td><td>Ask screen with validation, inspiration chips and live context detection</td></tr>
+  <tr><td>Predict in context: not only three areas but many domains and sub-domains, using psychology</td><td>11 domains and 37 sub-domains, each tied to a published psychology concept with an insight and a tip</td></tr>
+  <tr><td>Real, authentic astrological meanings</td><td>Classical dignity table, benefics and malefics, planetary joys, house classes, Latin and Hellenistic house names, element temperaments</td></tr>
+  <tr><td>A central message like the example</td><td>Built from the three dice; the example combination gives the exact sentence from the brief</td></tr>
+  <tr><td>Colours and layout of the reference images</td><td>Cream tufted table, ivory dice with dark-red symbols, blue-tinted shadows, white buttons, translucent results panel</td></tr>
+  <tr><td>Close and Restart buttons; clean everything</td><td>Close keeps the dice on the table; Restart resets the whole state and cancels a roll in progress</td></tr>
+  <tr><td>Sounds of my choice: just name the files</td><td>13 named sound slots in <code>assets/sounds/</code>, plus a background loop; missing files are skipped silently</td></tr>
+  <tr><td>Database</td><td>Automatic history in localStorage: reopen, delete, copy as JSON, clear all</td></tr>
+  <tr><td>Publish on github.io; full workflow and architecture</td><td>GitHub Actions workflow tests and deploys; architecture, workflow and engine diagrams</td></tr>
+</table>
+
+<h2>3 · Technology choices</h2>
+<table>
+  <tr><th>Part</th><th>Choice</th><th>Why</th></tr>
+  <tr><td>Page and layout</td><td>HTML5 + CSS3</td><td>Five layers over a full-screen 3D canvas; responsive from phone to desktop</td></tr>
+  <tr><td>Game logic</td><td>JavaScript ES modules, no framework</td><td>GitHub Pages serves files as they are, so no build step or framework is needed</td></tr>
+  <tr><td>3D</td><td>Three.js r170 (WebGL), bundled</td><td>Real 12-sided dice, lighting and soft shadows; bundled so it works without external servers</td></tr>
+  <tr><td>Fonts</td><td>Uncial Antiqua, EB Garamond, Noto Sans Symbols subset</td><td>Matches the lettering of the reference; guarantees the astrology glyphs render on every device</td></tr>
+  <tr><td>Sound</td><td>HTML5 Audio</td><td>Simple playback of the creator's own MP3 files</td></tr>
+  <tr><td>Database</td><td>localStorage behind one module</td><td>GitHub Pages has no server; one module makes a later move to Supabase or Firebase easy</td></tr>
+  <tr><td>Tests</td><td>Node.js built-in test runner</td><td>No dependencies to install</td></tr>
+  <tr><td>Hosting</td><td>GitHub Actions → GitHub Pages</td><td>Free, HTTPS, deploys on every push only when tests pass</td></tr>
+</table>
+
+<h2 class="pb">4 · System architecture</h2>
+<p>Everything runs in the player's browser. GitHub only stores and serves the files.</p>
+<figure class="one"><img src="img/architecture.jpg" alt="Architecture diagram"><figcaption><b>Figure 1.</b> Build and deploy pipeline (top) and the three layers inside the browser: presentation, controller, logic and data.</figcaption></figure>
+<table>
+  <tr><th>Module</th><th>Job</th><th>Lines</th></tr>
+  <tr><td><code>js/main.js</code></td><td>Game controller: screens, results panel, history drawer, restart</td><td>≈ 340</td></tr>
+  <tr><td><code>js/dice3d.js</code></td><td>Tufted table texture, dice geometry and textures, throw simulation, animations</td><td>≈ 350</td></tr>
+  <tr><td><code>js/reading.js</code></td><td>Context detection, dice roll, dignity and tone rules, reading text</td><td>≈ 140</td></tr>
+  <tr><td><code>js/domains.js</code></td><td>Domains, sub-domains, keywords, psychology concepts, sample questions</td><td>≈ 270</td></tr>
+  <tr><td><code>js/data.js</code></td><td>Planets, signs and houses with their traditional attributes and texts</td><td>≈ 250</td></tr>
+  <tr><td><code>js/audio.js</code>, <code>js/storage.js</code></td><td>Sound slots and player; saved readings and preferences</td><td>≈ 110</td></tr>
+</table>
+
+<h2 class="pb">5 · How it was built: development process</h2>
+<ol class="steps">
+  <li><b>Understand the dice and the brief.</b> Studied the photos of the physical dice (planet, zodiac and number d12s) and the sample reading (Aquarius + Jupiter + 12th house).</li>
+  <li><b>Design the architecture and workflow.</b> Chose a static site so it fits GitHub Pages, split the code into data, logic, 3D, sound, storage and controller, and drew the diagrams.</li>
+  <li><b>Version 1.</b> Built a purple cosmic theme with three dice spinning in a row, five screens, three focus areas, history, sound slots and the deployment workflow. Tested it in a headless browser.</li>
+  <li><b>Feedback with reference images.</b> The brief changed to a cream tufted table with ivory dice and a game-like results panel. It also asked for many domains and sub-domains with a psychological framing, and for authentic astrological rules.</li>
+  <li><b>Version 2: research and data.</b> Wrote the traditional tables (dignities, joys, natures, house names) and a taxonomy of 37 sub-domains, each with a published psychology concept.</li>
+  <li><b>Version 2: engine.</b> Wrote context detection, the scoring rules, text composition and unit tests. Checked that the example combination reproduces the sentence from the brief word for word.</li>
+  <li><b>Version 2: 3D table.</b> Generated the tufted cushion texture in code, made ivory dice, and built a throw simulation that ends on the rolled faces.</li>
+  <li><b>Visual testing and polish.</b> Played every screen automatically on phone and desktop sizes, inspected screenshots, fixed issues, then wrote the docs, the report and this package.</li>
+</ol>
+<div class="figs two">
+  <figure><img src="img/v1-roll.jpg" alt="Version 1 roll screen"><figcaption><b>Version 1.</b> Purple cosmic theme, dice in a row, cards under them.</figcaption></figure>
+  <figure><img src="img/d03-rolling.jpg" alt="Version 2 rolling"><figcaption><b>Version 2.</b> Cream tufted table; the dice are thrown across the whole screen.</figcaption></figure>
+</div>
+<h3>Problems found during testing, and the fixes</h3>
+<table>
+  <tr><th>Problem seen in testing</th><th>Cause</th><th>Fix</th></tr>
+  <tr><td>Dice faces looked broken (triangles missing)</td><td>Face directions belonged to the other orientation of the dodecahedron</td><td>Used the matching face normals; every face is now a flat pentagon</td></tr>
+  <tr><td>Results could appear after a restart</td><td>A roll still animating finished later</td><td>A "roll token" cancels any roll that was started before the restart</td></tr>
+  <tr><td>Table looked like grey diamond plate</td><td>Blue ambient light on a cream texture; cushions too small and sharp</td><td>Emissive cream base, bigger jittered cushions, star-shaped button pinches</td></tr>
+  <tr><td>Dice grey-blue instead of ivory</td><td>Same lighting issue</td><td>Slight emissive glow on the dice texture; the blue now shows only in shadows</td></tr>
+  <tr><td>Dice too big on desktop and clipped at the edges</td><td>Camera fitted only to the shorter side; perspective not allowed for</td><td>Minimum table size on wide screens; edge margin in the simulation</td></tr>
+  <tr><td>"Restart game" wrapped onto two lines on phones</td><td>Large display font</td><td>Smaller size on narrow screens, no wrapping</td></tr>
+  <tr><td>History symbols overlapped the text</td><td>Fixed 44 px button width</td><td>Automatic width for the symbol button</td></tr>
+  <tr><td>Diagram labels overlapped or were cut off</td><td>Layout too tight</td><td>Rerouted arrows and a two-column domain map</td></tr>
+</table>
+
+<h2 class="pb">6 · How it works: the game phase by phase</h2>
+<figure class="one"><img src="img/workflow.jpg" alt="Workflow diagram"><figcaption><b>Figure 2.</b> Game workflow from Phase 1 to deployment, with the sound each step plays.</figcaption></figure>
+
+<div class="phase"><div class="txt"><h3>Phase 1 · Start</h3>
+<p>The table is generated on load, and the three dice rest in the middle, slowly turning. The player presses <b>Play</b>,
+which also starts the background music, because browsers allow sound only after a tap.</p>
+<p><small>Sound: <code>start.mp3</code>, <code>ambient-loop.mp3</code></small></p></div>
+<div class="figs two"><figure><img src="img/p01-start.jpg" alt=""><figcaption>Phone start screen</figcaption></figure>
+<figure><img src="img/d01-start.jpg" alt=""><figcaption>Desktop start screen</figcaption></figure></div></div>
+
+<div class="phase"><div class="txt"><h3>Phase 2 · Ask</h3>
+<p>The player types a question or taps one of four random inspiration chips. While they type (with a short pause), the game shows the
+detected <b>domain › sub-domain</b>, the <b>psychological lens</b> and the words that triggered it. <b>Change</b> opens two
+menus to choose the context by hand. A question shorter than 5 characters shakes the box and shows an error.</p>
+<p><small>Sound: <code>detect.mp3</code>, <code>error.mp3</code>, <code>click.mp3</code></small></p></div>
+<div class="figs"><figure><img src="img/p02-ask.jpg" alt=""><figcaption>Empty, with ideas</figcaption></figure>
+<figure><img src="img/p03-ask-error.jpg" alt=""><figcaption>Validation</figcaption></figure>
+<figure><img src="img/p04-ask-detected.jpg" alt=""><figcaption>Context detected</figcaption></figure>
+<figure><img src="img/p05-ask-change.jpg" alt=""><figcaption>Manual change</figcaption></figure></div></div>
+
+<div class="phase"><div class="txt"><h3>Phase 3 · Table</h3>
+<p>The question is pinned at the top. The dice rest above the white <b>Roll</b> button. Rolling also works by tapping the table or pressing Space.</p></div>
+<div class="figs two"><figure><img src="img/p06-table.jpg" alt=""><figcaption>Ready to roll</figcaption></figure>
+<figure><img src="img/d02-ask.jpg" alt=""><figcaption>Desktop: ask screen over the table</figcaption></figure></div></div>
+
+<div class="phase"><div class="txt"><h3>Phase 4 · Rolling</h3>
+<p>① The result is chosen fairly with the browser's secure random generator. ② The dice rattle in place for half a second.
+③ They are thrown up the screen, hop, slow down, bounce off the edges and each other, and each one stops on its rolled face (section 8).</p>
+<p><small>Sound: <code>dice-shake</code> → <code>dice-roll</code> → <code>dice-hit</code> on bounces → <code>dice-land</code> ×3</small></p></div>
+<div class="figs two"><figure><img src="img/p07-shake.jpg" alt=""><figcaption>Shake</figcaption></figure>
+<figure><img src="img/p08-rolling.jpg" alt=""><figcaption>Throw in progress</figcaption></figure></div></div>
+
+<h3>Phase 5 · Results panel</h3>
+<p>The panel slides up over the table, with its sections fading in one by one. The example question is “Should I do a PhD abroad?”, rolled as
+<span class="sym">♃</span> Jupiter, <span class="sym">♒</span> Aquarius, 12th house.</p>
+<div class="figs"><figure><img src="img/p09-panel-top.jpg" alt=""><figcaption><b>Dice.</b> House title and meaning, then planet and sign rows with glyphs, dignity badge</figcaption></figure>
+<figure><img src="img/p10-panel-theme-tone.jpg" alt=""><figcaption><b>Theme and tone.</b> Meter from challenging to favourable; yes/no lean</figcaption></figure>
+<figure><img src="img/p11-panel-reading.jpg" alt=""><figcaption><b>The reading.</b> What the combination means, why it is relevant, guidance</figcaption></figure>
+<figure><img src="img/p12-panel-lens.jpg" alt=""><figcaption><b>Psychological lens.</b> Concept, insight, “Try this”, source</figcaption></figure>
+<figure><img src="img/p13-panel-ripple.jpg" alt=""><figcaption><b>Across your life.</b> Relationships, education, career, growth, challenges</figcaption></figure>
+<figure><img src="img/p14-panel-rules.jpg" alt=""><figcaption><b>Rules applied.</b> Expandable list, so the reading can be checked</figcaption></figure>
+<figure><img src="img/p15-panel-message.jpg" alt=""><figcaption><b>Central message.</b> Typed out letter by letter, plus disclaimer and Copy</figcaption></figure>
+<figure><img src="img/d04-panel.jpg" alt=""><figcaption><b>Desktop.</b> The same panel, centred</figcaption></figure></div>
+<p><small>Sound: <code>reveal.mp3</code>, <code>message.mp3</code></small></p>
+
+<div class="phase"><div class="txt"><h3>Phase 6 · Close, history and restart</h3>
+<p><b>Close</b> hides the panel and leaves the dice where they landed, with <em>View reading</em>, <em>Roll again</em> and <em>New question</em>.
+Every reading is saved automatically. The history drawer can reopen a reading, delete one, copy all as JSON, or clear all after an in-page confirmation.
+<b>Restart game</b> (also ↺ and the logo) clears everything, and the dice roll back to the centre.</p>
+<p><small>Sound: <code>close.mp3</code>, <code>reset.mp3</code></small></p></div>
+<div class="figs"><figure><img src="img/p16-closed.jpg" alt=""><figcaption>Closed: dice stay</figcaption></figure>
+<figure><img src="img/p17-history.jpg" alt=""><figcaption>History drawer</figcaption></figure>
+<figure><img src="img/p18-confirm.jpg" alt=""><figcaption>Clear-all confirmation</figcaption></figure>
+<figure><img src="img/p20-restarted.jpg" alt=""><figcaption>After restart</figcaption></figure></div></div>
+
+<h2 class="pb">7 · The prediction engine</h2>
+<figure class="one"><img src="img/engine.jpg" alt="Domain map and scoring rules"><figcaption><b>Figure 3.</b> Every domain with its traditional houses and significator planets, every sub-domain with its psychology concept, and the scoring rules. Generated from the game's own data.</figcaption></figure>
+
+<h3>Step 1 · Reading the context</h3>
+<p>The question is lower-cased and split into words. Each sub-domain has a list of keywords and phrases
+(“exam”, “neet”, “move on”, “should I”). A word match scores 1, a phrase match scores 2, and generic question words
+(<em>should I, when will</em>) count only 30 %, so “When will I get a job?” lands in <em>Job search</em> rather than <em>Timing</em>.
+The highest-scoring sub-domain wins. If nothing matches, the reading uses <em>General Life Path</em> (lens: locus of control).</p>
+
+<h3>Step 2 · Traditional rules</h3>
+<table>
+  <tr><th>Rule</th><th>Source tradition</th><th>Score</th></tr>
+  <tr><td>Planet nature: Jupiter greater benefic, Venus lesser benefic, Saturn greater malefic, Mars lesser malefic; luminaries; North Node increases and South Node decreases</td><td>Ptolemy; medieval (Caput / Cauda Draconis)</td><td>+2 … −1.5</td></tr>
+  <tr><td>Essential dignity: domicile, exaltation, detriment, fall, peregrine (e.g. Venus exalted in Pisces, Mars in fall in Cancer)</td><td>Ptolemy, <em>Tetrabiblos</em>; Lilly, <em>Christian Astrology</em></td><td>+2 / +1.5 / −1.5 / −2 / 0</td></tr>
+  <tr><td>House strength: angular, succedent, cadent; the 6th, 8th and 12th are the difficult places</td><td>Hellenistic</td><td>+0.5 / 0 / −1</td></tr>
+  <tr><td>Planetary joy: Mercury 1st, Moon 3rd, Venus 5th, Mars 6th, Sun 9th, Jupiter 11th, Saturn 12th</td><td>Hellenistic</td><td>+1</td></tr>
+  <tr><td>Relevance: the house is a natural house of the domain, or the planet is its significator</td><td>Horary practice</td><td>+0.5 each</td></tr>
+</table>
+
+<h3>Step 3 · Worked example</h3>
+<p>Question: <em>“Should I do a PhD abroad?”</em> → detected <b>Academics &amp; Learning › Admissions &amp; higher studies</b>
+(lens: goal-setting theory, Locke &amp; Latham). Dice: <span class="sym">♃</span> Jupiter · <span class="sym">♒</span> Aquarius · 12th house.</p>
+<div class="score">
+  <div><b>+2</b><small>Jupiter, greater benefic</small></div>
+  <div><b>0</b><small>Peregrine in Aquarius</small></div>
+  <div><b>−1</b><small>12th house, a difficult place</small></div>
+  <div><b>+0.5</b><small>Jupiter signifies higher study</small></div>
+  <div><b>= 1.5</b><small>Favourable · leaning yes</small></div>
+</div>
+<p>The 12th house is not a study house, so the reading says the answer comes indirectly, through reflection and solitude.</p>
+
+<h3>Step 4 · Writing the text</h3>
+<table>
+  <tr><th>Part</th><th>Built from</th><th>Result for the example</th></tr>
+  <tr><td>Theme</td><td>planet gift + house “through” + sign “through”</td><td>Wisdom through solitude and unconventional thinking</td></tr>
+  <tr><td>Reading</td><td>planet's psychological function × sign style × house area; relevance; planet advice + sign approach</td><td>“Jupiter represents your capacity for growth… Approach it the Aquarius way…”</td></tr>
+  <tr><td>Psychological lens</td><td>the sub-domain's concept, insight, tip and source</td><td>Goal-setting theory: break the application into dated milestones</td></tr>
+  <tr><td>Central message</td><td>planet opening + house “when…” + sign “and…”</td><td>see below</td></tr>
+</table>
+<blockquote>“Your greatest discoveries may happen when you step away from the noise and give yourself space to reflect, and dare to question conventional thinking.”</blockquote>
+
+<h2 class="pb">8 · How the dice land on the result</h2>
+<p>Online dice must be fair <em>and</em> look physical. Astro Dice decides the result first, then shows a throw that ends on it:</p>
+<ol class="steps">
+  <li>The three faces are picked with <code>crypto.getRandomValues</code>, giving 1,728 equally likely combinations.</li>
+  <li>The whole throw is simulated in advance at 120 steps per second: gravity and hops, friction, bounces off the four screen edges, and collisions between dice. It stops when every die has come to rest.</li>
+  <li>On the ground a die rolls like a wheel (the angle follows the distance travelled); in the air it tumbles.</li>
+  <li>The rotation is worked out <b>backwards</b>: start from the final orientation, with the rolled face up and its symbol upright, and undo each step's rotation. Played forwards, the motion looks natural and always ends on the rolled face.</li>
+  <li>Edge hits trigger <code>dice-hit</code>, and each die's stop triggers <code>dice-land</code>.</li>
+</ol>
+<p>The table texture is generated in code: buttons on a jittered diamond grid, puffy shading between them and star-shaped folds,
+so there are no image files. A bluish ambient light and a warm key light give the soft blue shadows seen in the reference photos.</p>
+
+<h2>9 · Database</h2>
+<p>GitHub Pages cannot run a server database, so each reading is saved in the player's browser (<code>localStorage</code>,
+key <code>astrodice.history.v2</code>, newest 100). Only ids are stored; the full reading is rebuilt from the data files when reopened.</p>
+<pre>{ "id": "…", "createdAt": "2026-12-12T…Z", "question": "Should I do a PhD abroad?",
+  "domain": "study", "sub": "admission", "planet": "jupiter", "sign": "aquarius", "house": 12,
+  "tone": "Favourable", "theme": "Wisdom through solitude and unconventional thinking" }</pre>
+<p>All reads and writes go through <code>js/storage.js</code>, and errors (private mode, blocked storage) are caught so the game keeps working.
+A cloud database such as Supabase can replace this one file later.</p>
+
+<h2>10 · Sound design</h2>
+<p>The game names the sound slots and the creator supplies the audio. Missing files are skipped silently.</p>
+<table>
+  <tr><th>File</th><th>Moment</th><th>File</th><th>Moment</th></tr>
+  <tr><td>ambient-loop.mp3</td><td>Background music (22 %)</td><td>dice-hit.mp3</td><td>Die hits an edge or another die</td></tr>
+  <tr><td>start.mp3</td><td>Play</td><td>dice-land.mp3</td><td>Each die stops (×3)</td></tr>
+  <tr><td>click.mp3</td><td>Buttons</td><td>reveal.mp3</td><td>Results panel opens</td></tr>
+  <tr><td>detect.mp3</td><td>Context changes while typing</td><td>message.mp3</td><td>Central message types</td></tr>
+  <tr><td>error.mp3</td><td>Question too short</td><td>close.mp3</td><td>Panel closes</td></tr>
+  <tr><td>dice-shake.mp3</td><td>Rattle before the throw</td><td>reset.mp3</td><td>Restart / clear history</td></tr>
+  <tr><td>dice-roll.mp3</td><td>Tumbling</td><td>save.mp3</td><td>Reserved</td></tr>
+</table>
+
+<h2 class="pb">11 · Testing</h2>
+<h3>Unit tests: 11 of 11 pass (<code>npm test</code>)</h3>
+<table>
+  <tr><th>Test</th><th>Checks</th></tr>
+  <tr><td>Dice faces</td><td>12 unique, complete faces on each die</td></tr>
+  <tr><td>Element and modality cycle</td><td>Fire–Earth–Air–Water and Cardinal–Fixed–Mutable in order; natural houses 1–12</td></tr>
+  <tr><td>Houses</td><td>Angular 1, 4, 7, 10; difficult places 6, 8, 12</td></tr>
+  <tr><td>Essential dignities</td><td>Sun in Leo and Aries, Venus in Pisces, Mars in Cancer, Saturn in Leo, Jupiter in Aquarius, Mercury in Virgo, the nodes</td></tr>
+  <tr><td>Psychology data</td><td>Every sub-domain has a concept, source, insight and tip</td></tr>
+  <tr><td>Context detection</td><td>8 sample questions go to the right domain and sub-domain</td></tr>
+  <tr><td>Yes/no questions</td><td>“Will…” vs “How…”</td></tr>
+  <tr><td>Fair dice</td><td>Every face appears over 3,000 rolls</td></tr>
+  <tr><td>Example reading</td><td>Exact theme and central message from the brief</td></tr>
+  <tr><td>Planetary joy</td><td>Venus in the 5th scores higher than in the 1st</td></tr>
+  <tr><td>Manual context</td><td>The player's choice overrides detection</td></tr>
+</table>
+<h3>Browser tests</h3>
+<p>An automated Chromium script played the full game on a phone screen (390 × 844) and a desktop (1280 × 800):
+validation, detection, rolling, panel, close, history, clear-all, restart during a roll, and restart after a reading.
+It checked the state at each step and that there were no JavaScript errors. Every screenshot in this report came from that script.</p>
+
+<h2>12 · Deployment</h2>
+<ol class="steps">
+  <li>Create a GitHub repository and push the project to <code>main</code>.</li>
+  <li>In <b>Settings → Pages</b>, set the source to <b>GitHub Actions</b>.</li>
+  <li>The workflow runs <code>npm test</code>. Only if the tests pass does it copy <code>index.html</code>, <code>css</code>, <code>js</code> and <code>assets</code> into the site and deploy it.</li>
+  <li>The game is live at <code>https://&lt;username&gt;.github.io/astro-dice/</code>. Each push redeploys it; a failing test keeps the last good version online.</li>
+</ol>
+
+<h2>13 · Limitations and next steps</h2>
+<ul>
+  <li><b>Symbolic, not predictive.</b> The rules are authentic to the astrological tradition, but astrology has no scientific predictive validity. The game presents readings as reflection prompts.</li>
+  <li><b>Keyword detection</b> is simple and English only. Unusual wording falls back to <em>General Life Path</em>. Adding keywords is easy (see CUSTOMIZE.md), and a language model could later classify questions.</li>
+  <li><b>History is per device.</b> A cloud database (Supabase or Firebase) would add accounts and sync.</li>
+  <li><b>No audio files are included</b>, by design; the creator chooses the sounds.</li>
+  <li>Possible additions: sharing a reading as an image, daily “card of the day” rolls, Hindi and other languages, accessibility review with screen-reader users.</li>
+</ul>
+
+<h2>14 · Appendix: files</h2>
+<pre>astro-dice/
+├── index.html · css/style.css
+├── js/ main.js · dice3d.js · reading.js · domains.js · data.js · audio.js · storage.js · vendor/three.module.min.js
+├── assets/ sounds/ (your MP3s) · fonts/ (bundled, OFL)
+├── tests/reading.test.mjs
+├── docs/ ARCHITECTURE.md · architecture.png · workflow.png · engine.png · diagrams.html
+├── report/ Astro-Dice-Report.pdf · report.html · img/
+├── README.md · CUSTOMIZE.md · CHANGELOG.md · package.json
+└── .github/workflows/deploy.yml</pre>
+</main>
+</body>
+</html>
