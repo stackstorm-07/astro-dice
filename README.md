@@ -52,7 +52,7 @@ npm test
 
 ## Add your sounds and music
 
-The game ships **without audio files**, so you can choose your own. Put MP3 files in `assets/sounds/` using
+The game ships **with audio files**, so you can choose your own. Put MP3 files in `assets/sounds/` using
 these exact names. Any file you leave out is simply silent.
 
 | File | Plays when |
